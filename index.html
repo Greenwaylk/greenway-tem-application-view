@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Greenway Applications Dashboard</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+body{
+  margin:0;
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  background:#f2f2f7;
+}
+
+/* Header */
+.header{
+  background:linear-gradient(135deg,#10941f,#29ca13);
+  color:#fff;
+  text-align:center;
+  padding:22px;
+  font-size:22px;
+  font-weight:600;
+  box-shadow:0 4px 18px rgba(0,0,0,.15);
+}
+
+/* Container */
+#appContainer{
+  max-width:1200px;
+  margin:30px auto;
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(340px,1fr));
+  gap:24px;
+  padding:0 20px;
+}
+
+/* Card */
+.card{
+  background:#fff;
+  border-radius:20px;
+  box-shadow:0 12px 30px rgba(0,0,0,.08);
+  padding:20px;
+  transition:.25s ease;
+  overflow:hidden;
+}
+.card:hover{
+  transform:translateY(-6px);
+  box-shadow:0 18px 40px rgba(0,0,0,.12);
+}
+
+/* Card Header */
+.card-header{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  margin-bottom:14px;
+}
+.card-header h3{
+  margin:0;
+  font-size:18px;
+  color:#1c1c1e;
+}
+.token{
+  font-size:12px;
+  background:#e9f7ee;
+  color:#10941f;
+  padding:4px 10px;
+  border-radius:20px;
+  font-weight:600;
+}
+
+/* Rows */
+.row{
+  display:flex;
+  gap:10px;
+  margin-bottom:8px;
+  font-size:14px;
+}
+.label{
+  min-width:120px;
+  color:#6e6e73;
+  font-weight:500;
+}
+.value{
+  color:#1c1c1e;
+  font-weight:600;
+  word-break:break-word;
+  flex:1;
+}
+
+/* Remark */
+.remark{
+  background:#f5f5f7;
+  padding:10px;
+  border-radius:10px;
+  font-size:13px;
+  margin-top:10px;
+  line-height:1.4;
+}
+
+/* Delete Button */
+.delete-btn{
+  margin-top:14px;
+  width:100%;
+  padding:12px;
+  border:none;
+  border-radius:14px;
+  background:#ff3b30;
+  color:#fff;
+  font-weight:600;
+  font-size:14px;
+  cursor:pointer;
+  transition:.2s;
+}
+.delete-btn:hover{
+  background:#d92d26;
+}
+
+/* Empty */
+.empty{
+  text-align:center;
+  color:#888;
+  grid-column:1/-1;
+}
+</style>
+</head>
+
+<body>
+
+<div class="header">GREENWAY AGENCIES – APPLICATIONS</div>
+<div id="appContainer">
+  <div class="empty">Loading applications…</div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-app.js";
+import {
+  getFirestore,
+  collection,
+  getDocs,
+  query,
+  orderBy,
+  deleteDoc,
+  doc
+} from "https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore.js";
+
+/* 🔥 Firebase Config */
+const firebaseConfig = {
+  apiKey: "AIzaSyDvcMNKzfqdCSkWtYAQjGncB4if-Z9M2bg",
+  authDomain: "green-tem-application.firebaseapp.com",
+  projectId: "green-tem-application",
+  storageBucket: "green-tem-application.appspot.com",
+  messagingSenderId: "299339872716",
+  appId: "1:299339872716:web:10e8e2472f64fd1f2ac569"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+const container = document.getElementById("appContainer");
+
+/* 🗑 Delete Application */
+async function deleteApplication(id){
+  const ok = confirm("Are you sure you want to delete this application?");
+  if(!ok) return;
+
+  try{
+    await deleteDoc(doc(db,"applications",id));
+    alert("Application deleted successfully");
+    loadApplications();
+  }catch(err){
+    console.error(err);
+    alert("Delete failed");
+  }
+}
+window.deleteApplication = deleteApplication;
+
+/* 📥 Load Applications */
+async function loadApplications(){
+  try{
+    const q = query(collection(db,"applications"), orderBy("createdAt","desc"));
+    const snapshot = await getDocs(q);
+
+    container.innerHTML = "";
+
+    if(snapshot.empty){
+      container.innerHTML = '<div class="empty">No applications found</div>';
+      return;
+    }
+
+    snapshot.forEach(docSnap=>{
+      const d = docSnap.data();
+      const id = docSnap.id;
+
+      const card = document.createElement("div");
+      card.className = "card";
+
+      card.innerHTML = `
+        <div class="card-header">
+          <h3>${d.fullname || "-"}</h3>
+          <span class="token">${d.token || "-"}</span>
+        </div>
+
+        <div class="row"><span class="label">Country</span><span class="value">${d.country || "-"}</span></div>
+        <div class="row"><span class="label">Gender</span><span class="value">${d.gender || "-"}</span></div>
+        <div class="row"><span class="label">Age</span><span class="value">${d.age || "-"}</span></div>
+        <div class="row"><span class="label">NIC</span><span class="value">${d.nic || "-"}</span></div>
+        <div class="row"><span class="label">Passport</span><span class="value">${d.passport || "-"}</span></div>
+        <div class="row"><span class="label">Passport No</span><span class="value">${d.passportNo || "-"}</span></div>
+        <div class="row"><span class="label">6 Months</span><span class="value">${d.sixMonths || "-"}</span></div>
+        <div class="row"><span class="label">Abroad</span><span class="value">${d.abroad || "-"}</span></div>
+        <div class="row"><span class="label">Experience</span><span class="value">${d.experience || "-"}</span></div>
+        <div class="row"><span class="label">FBR / PR</span><span class="value">${d.fbrpr || "-"}</span></div>
+        <div class="row"><span class="label">Category</span><span class="value">${d.category || "-"}</span></div>
+        <div class="row"><span class="label">Skills</span><span class="value">${d.skills || "-"}</span></div>
+        <div class="row"><span class="label">Phone</span><span class="value">${d.phone || "-"}</span></div>
+
+        <div class="remark"><strong>Remark:</strong><br>${d.remark || "-"}</div>
+
+        <button class="delete-btn" onclick="deleteApplication('${id}')">
+          Delete Application
+        </button>
+      `;
+
+      container.appendChild(card);
+    });
+
+  }catch(err){
+    console.error(err);
+    container.innerHTML = '<div class="empty">Error loading data</div>';
+  }
+}
+
+/* 🔄 Auto refresh every 1 minute */
+loadApplications();
+setInterval(loadApplications, 60000);
+</script>
+
+</body>
+</html>
